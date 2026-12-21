@@ -104,8 +104,10 @@ struct RootView: View {
             switch item {
             case .setup:
                 SetupView { difficulty, target in
-                    store.start(difficulty: difficulty, target: target)
-                    if store.state != nil { screen = .game; sheet = nil }
+                    if store.start(difficulty: difficulty, target: target) {
+                        screen = .game
+                        sheet = nil
+                    }
                 }
             case .settings: SettingsView()
             case .rules: RulesView()
@@ -152,12 +154,12 @@ struct RootView: View {
                     .background(JDStyle.felt, in: RoundedRectangle(cornerRadius: 26))
                     .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(JDStyle.pale.opacity(0.18)).padding(8))
                     VStack(spacing: 12) {
-                        if store.state != nil {
+                        if store.hasResumableMatch {
                             PrimaryButton(title: "Riprendi partita") { screen = .game }
                             Button("Nuova partita") { sheet = .setup }
                                 .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                         } else {
-                            PrimaryButton(title: "Gioca") { sheet = .setup }
+                            PrimaryButton(title: store.state?.stage == "match-over" ? "Nuova partita" : "Gioca") { sheet = .setup }
                         }
                         Button("Come si gioca") { sheet = .rules }
                             .font(.subheadline.weight(.medium)).frame(minHeight: 44)
@@ -206,7 +208,7 @@ struct SetupView: View {
                 }
                 Section {
                     PrimaryButton(title: "Inizia partita") {
-                        if store.state != nil { confirmReplace = true }
+                        if store.hasResumableMatch { confirmReplace = true }
                         else { start(difficulty, target) }
                     }.listRowInsets(EdgeInsets())
                 }
