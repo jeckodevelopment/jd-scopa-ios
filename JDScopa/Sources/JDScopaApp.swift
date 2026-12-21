@@ -84,6 +84,7 @@ struct RootView: View {
     @EnvironmentObject private var store: GameStore
     @State private var screen: Screen = .home
     @State private var sheet: Sheet?
+    @State private var didPrepareScreenshot = false
     enum Screen { case home, game }
     enum Sheet: String, Identifiable {
         case setup, settings, rules, score
@@ -99,6 +100,7 @@ struct RootView: View {
                 GameView(onHome: { screen = .home }, onScore: { sheet = .score })
             }
         }
+        .onAppear { prepareScreenshotIfRequested() }
         .preferredColorScheme(.light)
         .sheet(item: $sheet) { item in
             switch item {
@@ -118,6 +120,30 @@ struct RootView: View {
                                                  set: { if !$0 { store.errorMessage = nil } })) {
             Button("OK", role: .cancel) { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
+    }
+
+    private func prepareScreenshotIfRequested() {
+        #if DEBUG
+        guard !didPrepareScreenshot else { return }
+        didPrepareScreenshot = true
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-jd-screenshot-setup") {
+            sheet = .setup
+        } else if args.contains("-jd-screenshot-game") {
+            // Debug-only presentation for simulator screenshots.
+            for _ in 0..<20 {
+                guard store.start(difficulty: "standard", target: 11) else { return }
+                if store.state?.turn == 0 { break }
+            }
+            if let state = store.state, state.turn == 0 {
+                for card in state.hands[0] {
+                    store.select(card)
+                    if !store.options.isEmpty { break }
+                }
+                screen = .game
+            }
+        }
+        #endif
     }
 
     private var home: some View {
