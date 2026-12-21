@@ -34,6 +34,11 @@ final class GameStore: ObservableObject {
         }
     }
 
+    var hasResumableMatch: Bool {
+        guard let state else { return false }
+        return state.stage == "playing" || state.stage == "round-over"
+    }
+
     var canConfirm: Bool {
         guard selected != nil else { return false }
         if options.isEmpty { return true }
@@ -61,11 +66,13 @@ final class GameStore: ObservableObject {
         errorMessage = engine.error ?? "Impossibile aggiornare la partita."
     }
 
-    func start(difficulty: String, target: Int) {
-        guard let update = engine.state("newMatch", [difficulty, target]) else { fail(); return }
+    @discardableResult
+    func start(difficulty: String, target: Int) -> Bool {
+        guard let update = engine.state("newMatch", [difficulty, target]) else { fail(); return false }
         preview = nil
         accept(update)
         feedback()
+        return true
     }
 
     func select(_ card: PlayingCard) {
