@@ -37,7 +37,7 @@ struct GameView: View {
                         .font(.system(size: 10, weight: .semibold)).tracking(1)
                         .foregroundStyle(JDStyle.pale.opacity(0.75))
                         .padding(.vertical, 10)
-                        table(state, width: geo.size.width - 44, compact: compact)
+                        table(store.preview?.phase == .played ? (store.preview?.previousTable ?? state.table) : state.table, width: geo.size.width - 44, compact: compact)
                             .frame(maxHeight: .infinity)
                         Text(turnMessage(state))
                             .font(.subheadline.weight(.medium))
@@ -55,6 +55,12 @@ struct GameView: View {
                     .padding(14)
                     .background(JDStyle.felt, in: RoundedRectangle(cornerRadius: 22))
                     .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(JDStyle.pale.opacity(0.18)).padding(6).allowsHitTesting(false))
+                    .overlay {
+                        if let preview = store.preview {
+                            ComputerMoveView(preview: preview)
+                                .transition(.opacity)
+                        }
+                    }
                 }
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
@@ -102,11 +108,11 @@ struct GameView: View {
         }.foregroundStyle(JDStyle.pale)
     }
 
-    private func table(_ state: MatchState, width: CGFloat, compact: Bool) -> some View {
+    private func table(_ cards: [PlayingCard], width: CGFloat, compact: Bool) -> some View {
         let count = max(3, min(5, Int(width / (compact ? 53 : 60))))
         let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: count)
         return ScrollView {
-            if state.table.isEmpty {
+            if cards.isEmpty {
                 VStack(spacing: 6) {
                     Text("JD").font(JDStyle.wordmark(38))
                     Text("UNA BELLA MANO").font(.system(size: 9, weight: .medium)).tracking(1.5)
@@ -115,7 +121,7 @@ struct GameView: View {
                 .frame(maxWidth: .infinity, minHeight: 90)
             } else {
                 LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(state.table) { card in
+                    ForEach(cards) { card in
                         Button {
                             withAnimation(.easeInOut(duration: 0.16)) { store.toggleTable(card) }
                         } label: {
@@ -155,7 +161,7 @@ struct GameView: View {
                     }
                     .accessibilityLabel(card.name)
                     .accessibilityAddTraits(store.selected == card.id ? .isSelected : [])
-                    .disabled(state.turn != 0 || state.stage != "playing")
+                    .disabled(store.preview != nil || state.turn != 0 || state.stage != "playing")
                 }
             }
             .frame(height: compact ? 88 : 108)
@@ -217,5 +223,48 @@ struct ScoreView: View {
             .navigationTitle("Punteggio")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { dismiss() } } }
         }
+    }
+}
+
+private struct ComputerMoveView: View {
+    let preview: ComputerPreview
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.38)
+                .clipShape(RoundedRectangle(cornerRadius: 22))
+                .contentShape(Rectangle())
+                .onTapGesture {}
+            VStack(spacing: 12) {
+                Text(preview.phase == .played ? "Il computer gioca" : (preview.move.sweep ? "Scopa del computer!" : "Il computer prende"))
+                    .font(.headline)
+                    .foregroundStyle(JDStyle.ink)
+                CardFace(id: preview.move.card.id)
+                    .frame(width: 68, height: 106)
+                Text(preview.move.card.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(JDStyle.ink)
+                if preview.phase == .capture {
+                    Image(systemName: "arrow.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(JDStyle.red)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(preview.move.taken) { card in
+                                CardFace(id: card.id).frame(width: 42, height: 66)
+                                    .accessibilityLabel(card.name)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: 230, maxHeight: 70)
+                }
+            }
+            .padding(18)
+            .background(JDStyle.paper, in: RoundedRectangle(cornerRadius: 20))
+            .shadow(color: .black.opacity(0.25), radius: 12)
+            .padding(16)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 }
