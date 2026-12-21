@@ -1,0 +1,23 @@
+name: App Store screenshots
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'JDScopa/**'
+      - 'JDScopa.xcodeproj/**'
+      - 'scripts/capture-screenshots.sh'
+      - '.github/workflows/screenshots.yml'
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capture iPhone simulator screens
+        run: bash scripts/capture-screenshots.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jd-scopa-iphone-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
