@@ -46,7 +46,7 @@ struct GameView: View {
                             .accessibilityAddTraits(.updatesFrequently)
                         hand(state, compact: compact)
                         if state.stage == "playing" {
-                            PrimaryButton(title: "Conferma presa", enabled: store.canConfirm) { store.confirm() }
+                            PrimaryButton(title: "Conferma giocata", enabled: store.canConfirm) { store.confirm() }
                                 .padding(.top, 8)
                         } else {
                             result(state)
@@ -125,16 +125,20 @@ struct GameView: View {
                         Button {
                             withAnimation(.easeInOut(duration: 0.16)) { store.toggleTable(card) }
                         } label: {
+                            let selected = store.tableSelection.contains(card.id)
                             CardFace(id: card.id)
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 5)
-                                        .strokeBorder(store.tableSelection.contains(card.id) ? JDStyle.gold : .clear, lineWidth: 3)
+                                        .strokeBorder(selected ? JDStyle.gold : .clear, lineWidth: 3)
                                 }
+                                .shadow(color: selected ? JDStyle.gold.opacity(0.65) : .clear, radius: 5)
+                                .offset(y: selected ? -7 : 0)
+                                .zIndex(selected ? 1 : 0)
                         }
                         .accessibilityLabel(card.name)
                         .accessibilityAddTraits(store.tableSelection.contains(card.id) ? .isSelected : [])
                     }
-                }.padding(4)
+                }.padding(.horizontal, 4).padding(.vertical, 11)
             }
         }
         .frame(minHeight: 76)
