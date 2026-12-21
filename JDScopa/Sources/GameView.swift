@@ -67,7 +67,7 @@ struct GameView: View {
             }
             .task(id: "\(state.stage)-\(state.turn)-\(state.round)-\(state.hands[1].count)") {
                 if state.stage == "playing" && state.turn == 1 {
-                    try? await Task.sleep(nanoseconds: 350_000_000)
+                    try? await Task.sleep(nanoseconds: 250_000_000)
                     if !Task.isCancelled {
                         withAnimation(.easeInOut(duration: 0.18)) { store.computerTurn() }
                     }
