@@ -37,3 +37,10 @@ xcrun simctl launch "$DEVICE" "$BUNDLE" -jd-screenshot-game
 sleep 5
 xcrun simctl io "$DEVICE" screenshot screenshots/03-tavolo.png
 xcrun simctl terminate "$DEVICE" "$BUNDLE"
+
+# App Store screenshots must not contain alpha channels.
+for png in screenshots/0*.png; do
+  jpg="${png%.png}.jpg"
+  sips -s format jpeg -s formatOptions 100 "$png" --out "$jpg" >/dev/null
+  rm "$png"
+done
