@@ -101,11 +101,11 @@ final class GameStore: ObservableObject {
         accept(update)
         feedback()
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 700_000_000)
+            try? await Task.sleep(nanoseconds: 550_000_000)
             guard preview?.id == presentation.id else { return }
             if !move.taken.isEmpty {
                 withAnimation(.easeInOut(duration: 0.18)) { preview?.phase = .capture }
-                try? await Task.sleep(nanoseconds: 800_000_000)
+                try? await Task.sleep(nanoseconds: 500_000_000)
             }
             guard preview?.id == presentation.id else { return }
             withAnimation(.easeInOut(duration: 0.15)) { preview = nil }
