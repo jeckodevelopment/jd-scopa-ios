@@ -2,9 +2,18 @@ import SwiftUI
 import UIKit
 import AudioToolbox
 
+struct ComputerPreview: Identifiable {
+    enum Phase { case played, capture }
+    let id = UUID()
+    let move: LastMove
+    let previousTable: [PlayingCard]
+    var phase: Phase = .played
+}
+
 @MainActor
 final class GameStore: ObservableObject {
     @Published private(set) var state: MatchState?
+    @Published private(set) var preview: ComputerPreview?
     @Published private(set) var selected: String?
     @Published private(set) var tableSelection: Set<String> = []
     @Published private(set) var options: [[String]] = []
@@ -54,12 +63,13 @@ final class GameStore: ObservableObject {
 
     func start(difficulty: String, target: Int) {
         guard let update = engine.state("newMatch", [difficulty, target]) else { fail(); return }
+        preview = nil
         accept(update)
         feedback()
     }
 
     func select(_ card: PlayingCard) {
-        guard state?.stage == "playing", state?.turn == 0 else { return }
+        guard preview == nil, state?.stage == "playing", state?.turn == 0 else { return }
         if selected == card.id { clearSelection(); return }
         selected = card.id
         options = engine.legal(card.id)
@@ -68,7 +78,7 @@ final class GameStore: ObservableObject {
     }
 
     func toggleTable(_ card: PlayingCard) {
-        guard selected != nil, state?.turn == 0,
+        guard preview == nil, selected != nil, state?.turn == 0,
               options.contains(where: { $0.contains(card.id) }) else { return }
         if tableSelection.contains(card.id) { tableSelection.remove(card.id) }
         else { tableSelection.insert(card.id) }
@@ -76,20 +86,34 @@ final class GameStore: ObservableObject {
     }
 
     func confirm() {
-        guard canConfirm, let selected else { return }
+        guard preview == nil, canConfirm, let selected else { return }
         guard let update = engine.play(selected, capture: Array(tableSelection)) else { fail(); return }
         accept(update)
         feedback()
     }
 
     func computerTurn() {
-        guard state?.stage == "playing", state?.turn == 1 else { return }
-        guard let update = engine.state("computerMove") else { fail(); return }
+        guard preview == nil, let previous = state, previous.stage == "playing", previous.turn == 1 else { return }
+        guard let update = engine.state("computerMove"), let move = update.0.lastMove else { fail(); return }
+        let presentation = ComputerPreview(move: move, previousTable: previous.table)
+        preview = presentation
+        // Save the completed move immediately so interruption cannot replay it.
         accept(update)
         feedback()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_300_000_000)
+            guard preview?.id == presentation.id else { return }
+            if !move.taken.isEmpty {
+                withAnimation(.easeInOut(duration: 0.25)) { preview?.phase = .capture }
+                try? await Task.sleep(nanoseconds: 1_600_000_000)
+            }
+            guard preview?.id == presentation.id else { return }
+            withAnimation(.easeInOut(duration: 0.2)) { preview = nil }
+        }
     }
 
     func nextRound() {
+        guard preview == nil else { return }
         guard let update = engine.state("advanceRound") else { fail(); return }
         accept(update)
     }
